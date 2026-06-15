@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Technical Analysis - Project Documentation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            mermaid.initialize({ startOnLoad: true, theme: 'dark', fontFamily: 'Inter' });
+        });
+    </script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: rgba(30, 41, 59, 0.7);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --border: rgba(255, 255, 255, 0.1);
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            justify-content: center;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1000px;
+            width: 100%;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+        }
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #38bdf8, #818cf8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        h2 {
+            color: var(--accent);
+            margin-top: 3rem;
+            margin-bottom: 1rem;
+            font-size: 2rem;
+        }
+        h3 {
+            color: #cbd5e1;
+            margin-top: 2rem;
+        }
+        p, li {
+            color: var(--text-muted);
+            font-size: 1.1rem;
+        }
+        code {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: monospace;
+            color: #e2e8f0;
+        }
+        .panel {
+            background: var(--card-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        .mermaid {
+            background-color: rgba(15, 23, 42, 0.9);
+            padding: 2rem;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+            margin: 2rem 0;
+            overflow-x: auto;
+        }
+        ul {
+            padding-left: 1.5rem;
+        }
+        li {
+            margin-bottom: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Stock Technical Analysis Tool</h1>
+            <p style="font-size: 1.2rem; color: var(--text-muted);">Comprehensive System Documentation & Flow Architecture</p>
+        </header>
+
+        <section class="panel">
+            <h2>Overview</h2>
+            <p>
+                The Stock Technical Analysis Tool is a Python-based application that automates the technical analysis of stocks. 
+                It fetches historical market data using Yahoo Finance, calculates key technical indicators, determines a consensus recommendation 
+                (BUY/SELL/HOLD), and generates beautiful HTML reports and charts. It supports batch processing multiple tickers efficiently via local data caching.
+            </p>
+        </section>
+
+        <section class="panel">
+            <h2>System Architecture & Flow Diagram</h2>
+            <p>The following diagram illustrates the data flow from reading the ticker inputs to generating the final HTML reports.</p>
+            
+            <div class="mermaid">
+                graph TD
+                    A([User / CRON]) --> B[main.py]
+                    B --> C[cli.py]
+                    C -->|Read Inputs| D(ticker.txt)
+                    
+                    subgraph Batch Processing Loop
+                        D --> E{For each Ticker}
+                        E -->|Initialize| F[analyzer.py]
+                        
+                        subgraph Data Fetching & Caching
+                            F --> G{Cache Exists?}
+                            G -- Yes --> H[Load data/.csv]
+                            H --> I[Fetch Delta Data yfinance]
+                            I --> J[Append & Save to Cache]
+                            G -- No --> K[Fetch 1 Year Data yfinance]
+                            K --> J
+                        end
+                        
+                        J --> L[indicators.py]
+                        
+                        subgraph Analysis Execution
+                            L --> M[Calculate SMA 50 & 200]
+                            L --> N[Calculate RSI, MACD]
+                            L --> O[Calculate Bollinger Bands, ATR]
+                            M --> P[Generate Consensus Score]
+                            N --> P
+                            O --> P
+                        end
+                        
+                        P --> Q[Generate Chart output/.png]
+                        P --> R[html_reporter.py]
+                        Q --> R
+                        R --> S[Generate output/.html]
+                    end
+                    
+                    S --> T([Final Output Reports])
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Core Modules</h2>
+            
+            <h3>1. <code>cli.py</code> (Entry Point)</h3>
+            <p>
+                Serves as the command-line interface. It checks for the existence of <code>ticker.txt</code> or accepts a ticker via arguments. 
+                It loops through the list of tickers, orchestrates the analysis, and coordinates the output generation.
+            </p>
+
+            <h3>2. <code>analyzer.py</code></h3>
+            <p>
+                The core engine of the application. It contains the <code>StockAnalyzer</code> class which handles:
+            </p>
+            <ul>
+                <li><strong>Caching Mechanism:</strong> Checks the <code>data/</code> directory for an existing CSV. If found, it fetches only the recent missing data to minimize API load.</li>
+                <li><strong>Analysis Coordination:</strong> Calls functions from the indicators module to evaluate technical signals and aggregate a recommendation score.</li>
+                <li><strong>Charting:</strong> Uses <code>matplotlib</code> to plot a multi-panel chart (Price, RSI, MACD) and saves it to the <code>output/</code> directory.</li>
+            </ul>
+
+            <h3>3. <code>indicators.py</code></h3>
+            <p>
+                A library of technical indicators. Uses <code>pandas</code> and <code>numpy</code> to compute moving averages (SMA/EMA), 
+                Relative Strength Index (RSI), Moving Average Convergence Divergence (MACD), Average True Range (ATR), and Bollinger Bands.
+            </p>
+
+            <h3>4. <code>html_reporter.py</code></h3>
+            <p>
+                Responsible for rendering the final HTML dashboard. It consumes the summary dictionary from the analyzer and creates a styled HTML page 
+                that maps signal statuses to colors and embeds the generated chart.
+            </p>
+        </section>
+
+        <section class="panel">
+            <h2>Directory Structure</h2>
+            <ul>
+                <li><code>main.py</code> - Application entry point.</li>
+                <li><code>ticker.txt</code> - List of stock ticker symbols to process (one per line).</li>
+                <li><code>data/</code> - Stores the cached CSV files for each stock to speed up consecutive runs.</li>
+                <li><code>output/</code> - Destination for the generated <code>.png</code> charts and <code>.html</code> reports.</li>
+                <li><code>technical_analysis/</code> - Package containing the application logic.</li>
+            </ul>
+        </section>
+
+    </div>
+</body>
+</html>
